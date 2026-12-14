@@ -1,0 +1,52 @@
+cSeaBIOS (version 1.15.0-1)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3FF8B340+3FECB340 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+---> Starting devb
+# ---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+if_up: tries exhausted
+ifconfig: interface vtnet0 does not exist
+no valid interfaces found
+---> Starting sshd
+---> Starting misc
+
+To exit QEMU, type <ctrl>a x
+
+Process count:22
+== runt starting ==
+TAP version 13
+1..12
+ok 1 - assert_eq_passes_on_equal
+ok 2 - assert_ne_passes_on_different
+ok 3 - assert_true_passes
+ok 4 - assert_streq_passes
+ok 5 - ringbuf_starts_empty
+ok 6 - ringbuf_push_then_pop
+ok 7 - ringbuf_fifo_order
+ok 8 - ringbuf_wraps_around
+ok 9 - ringbuf_rejects_when_full
+ok 10 - ringbuf_pop_empty_fails
+ok 11 - ringbuf_clear_resets
+ok 12 - ringbuf_known_limitation_fails_on_purpose # SKIP set RUNT_DEMO_FAIL=1 to demonstrate a failing test
+# 11 passed, 1 skipped, 0 failed, 12 total
+== runt exit: 0 ==
+Startup complete
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+qemu-system-x86_64: terminating on signal 15 from pid 18655 (timeout)

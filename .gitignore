@@ -1,0 +1,4 @@
+*.o
+runt_test
+qemu/build/
+qemu/qemu-serial.log
