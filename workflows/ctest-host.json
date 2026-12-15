@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "Host and CTest contracts",
+  "stages": [
+    {"id": "host-smoke", "type": "smoke"},
+    {"id": "cmake-suite", "runner": "ctest"}
+  ]
+}

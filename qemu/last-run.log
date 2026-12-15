@@ -1,8 +1,8 @@
-cSeaBIOS (version 1.15.0-1)
+SeaBIOS (version 1.15.0-1)
 
 
 iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3FF8B340+3FECB340 CA00
-Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...
 
 
 Booting from ROM..
@@ -12,7 +12,7 @@ System behaves poorly without PCID support.
 overriding mask for controller 2, vector_base 0
 ---> Starting slogger2
 ---> Starting PCI Services
----> Starting fsevmgr
+---> Starting fsevmgr
 ---> Starting devb
 # ---> Mounting file systems
 Path=0 - Intel 82371SB
@@ -31,22 +31,49 @@ To exit QEMU, type <ctrl>a x
 
 Process count:22
 == runt starting ==
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 TAP version 13
-1..12
+1..18
 ok 1 - assert_eq_passes_on_equal
 ok 2 - assert_ne_passes_on_different
 ok 3 - assert_true_passes
 ok 4 - assert_streq_passes
-ok 5 - ringbuf_starts_empty
-ok 6 - ringbuf_push_then_pop
-ok 7 - ringbuf_fifo_order
-ok 8 - ringbuf_wraps_around
-ok 9 - ringbuf_rejects_when_full
-ok 10 - ringbuf_pop_empty_fails
-ok 11 - ringbuf_clear_resets
-ok 12 - ringbuf_known_limitation_fails_on_purpose # SKIP set RUNT_DEMO_FAIL=1 to demonstrate a failing test
-# 11 passed, 1 skipped, 0 failed, 12 total
+ok 5 - assert_bounds_and_pointers
+ok 6 - assert_buffers_and_tolerance
+ok 7 - ringbuf_starts_empty
+ok 8 - ringbuf_push_then_pop
+ok 9 - ringbuf_fifo_order
+ok 10 - ringbuf_wraps_around
+ok 11 - ringbuf_rejects_when_full
+ok 12 - ringbuf_pop_empty_fails
+ok 13 - ringbuf_clear_resets
+ok 14 - ringbuf_known_limitation_fails_on_purpose # SKIP set RUNT_DEMO_FAIL=1 to demonstrate a failing test
+ok 15 - isolation_signal # SKIP fault demo disabled
+ok 16 - isolation_hang # SKIP fault demo disabled
+ok 17 - isolation_early_exit # SKIP fault demo disabled
+ok 18 - isolation_next_test_runs
+# 14 passed, 4 skipped, 0 failed, 18 total
+== runt junit ==
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="runt" tests="18" failures="0" errors="0" skipped="4" time="0.076">
+  <testcase classname="tests/test_runt.c" name="assert_eq_passes_on_equal" time="0.008"/>
+  <testcase classname="tests/test_runt.c" name="assert_ne_passes_on_different" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_true_passes" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_streq_passes" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_bounds_and_pointers" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_buffers_and_tolerance" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_starts_empty" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_push_then_pop" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_fifo_order" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_wraps_around" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_rejects_when_full" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_pop_empty_fails" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_clear_resets" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_known_limitation_fails_on_purpose" time="0.004"><skipped type="skip" message="set RUNT_DEMO_FAIL=1 to demonstrate a failing test"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_signal" time="0.004"><skipped type="skip" message="fault demo disabled"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_hang" time="0.004"><skipped type="skip" message="fault demo disabled"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_early_exit" time="0.004"><skipped type="skip" message="fault demo disabled"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_next_test_runs" time="0.004"/>
+</testsuite>
+== runt end junit ==
 == runt exit: 0 ==
-Startup complete
-QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-qemu-system-x86_64: terminating on signal 15 from pid 18655 (timeout)

@@ -47,6 +47,8 @@ typedef struct runt_test {
     const char    *file;   /* source file, filled by RUN_TEST */
     unsigned       line;   /* source line, filled by RUN_TEST */
     struct runt_test *next;/* singly linked list, newest first */
+    const char *category;
+    runt_test_fn setup, teardown;
 } runt_test;
 
 /*
@@ -57,28 +59,34 @@ typedef struct runt_test {
  * run before main(), so the list is populated by the time runt_run() is
  * called. No dynamic allocation at startup.
  */
-#define RUN_TEST_CASE(name_)                                          \
+#define RUN_TEST_FIXTURE(name_, category_, setup_, teardown_)         \
     static void runt_case_##name_(runt_ctx *ctx);                     \
     static void runt_register_##name_(void) __attribute__((constructor)); \
     static void runt_register_##name_(void) {                         \
         extern runt_test *runt_tests_head;                            \
         static runt_test t = { #name_, runt_case_##name_,             \
-                               __FILE__, __LINE__, 0 };               \
+                               __FILE__, __LINE__, 0, #category_,     \
+                               setup_, teardown_ };                   \
         t.next = runt_tests_head;                                     \
         runt_tests_head = &t;                                         \
     }                                                                 \
     static void runt_case_##name_(runt_ctx *ctx)
 
 /* Public spelling used in test files. */
+#define RUN_TEST_TYPE(name_, category_) RUN_TEST_FIXTURE(name_, category_, NULL, NULL)
+#define RUN_TEST_CASE(name_) RUN_TEST_TYPE(name_, unit)
 #define RUN_TEST(name_) RUN_TEST_CASE(name_)
+
+/* A workload may use this seed for deterministic inputs; iterations start at 1. */
+uint32_t runt_seed(const runt_ctx *ctx);
+unsigned runt_iteration(const runt_ctx *ctx);
 
 /*
  * Assertions.
  *
  * A failed assertion records the failure against the current test and
- * unwinds the test body by longjmp so that the remaining assertions in the
- * same test do not run. The runner catches the jump and marks the test as
- * failed, then continues with the next test.
+ * ends the isolated test process. The parent reports the failure and runs
+ * the next test in a fresh process.
  */
 void runt_fail(runt_ctx *ctx, const char *file, int line,
                const char *fmt, ...);
@@ -128,6 +136,33 @@ void runt_assert_streq(runt_ctx *ctx, const char *file, int line,
                        const char *actual, const char *expected,
                        const char *actual_expr, const char *expected_expr);
 
+#define RUNT_ASSERT_FALSE(x) RUNT_ASSERT(!(x))
+#define RUNT_ASSERT_NULL(p) RUNT_ASSERT((p) == NULL)
+#define RUNT_ASSERT_NOT_NULL(p) RUNT_ASSERT((p) != NULL)
+#define RUNT_ASSERT_LT(a, b) RUNT_ASSERT((a) < (b))
+#define RUNT_ASSERT_LE(a, b) RUNT_ASSERT((a) <= (b))
+#define RUNT_ASSERT_GT(a, b) RUNT_ASSERT((a) > (b))
+#define RUNT_ASSERT_GE(a, b) RUNT_ASSERT((a) >= (b))
+
+void runt_assert_near(runt_ctx *, const char *, int, double, double, double);
+void runt_assert_memeq(runt_ctx *, const char *, int, const void *, const void *, size_t);
+void runt_assert_contains(runt_ctx *, const char *, int, const char *, const char *);
+#define RUNT_ASSERT_NEAR(a, b, tol) runt_assert_near(ctx, __FILE__, __LINE__, (a), (b), (tol))
+#define RUNT_ASSERT_MEMEQ(a, b, n) runt_assert_memeq(ctx, __FILE__, __LINE__, (a), (b), (n))
+#define RUNT_ASSERT_CONTAINS(s, part) runt_assert_contains(ctx, __FILE__, __LINE__, (s), (part))
+
+/* Compare n scalar elements by value, not by their object representation. */
+#define RUNT_ASSERT_ARRAY_EQ(a, b, n) do {                              \
+    __typeof__(&(a)[0]) runt_left_ = (a);                              \
+    __typeof__(&(b)[0]) runt_right_ = (b);                             \
+    size_t runt_len_ = (n);                                            \
+    for (size_t runt_i_ = 0; runt_i_ < runt_len_; ++runt_i_) {         \
+        if (runt_left_[runt_i_] != runt_right_[runt_i_])               \
+            runt_fail(ctx, __FILE__, __LINE__,                         \
+                      "%s differs from %s at index %zu", #a, #b, runt_i_); \
+    }                                                                  \
+} while (0)
+
 /*
  * Skip the current test. Marks the test as skipped (a TAP "ok ... # SKIP")
  * and unwinds it, the same way a failure unwinds. Use it when a test cannot
@@ -151,6 +186,8 @@ void runt_skip(runt_ctx *ctx, const char *reason);
  * return the result straight to the shell.
  */
 int runt_run(void);
+/* CLI entry point; status 2 means invalid selection, options, or runner error. */
+int runt_run_args(int argc, char **argv);
 
 /* Diagnostics: number of tests discovered so far. */
 int runt_test_count(void);

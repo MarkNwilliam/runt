@@ -1,159 +1,94 @@
 # runt
 
-A tiny, dependency-free xUnit-style **test runner that runs on QNX 8.0**.
+`runt` runs C tests **on QNX 8.0**, including on an x86_64 guest in QEMU. Each test gets its own process and deadline. If one test dies or hangs, the next test still runs. The parent prints TAP on the serial console and can write JUnit XML for CI. The target runtime uses libc and libm; the QEMU harness needs Python 3 only on the Linux build host.
 
-Write tests as ordinary C functions, link them together, and `runt` discovers
-and runs them, printing **TAP** (Test Anything Protocol) to stdout. It is built
-for embedded QNX work where you want real tests executing on the target — not
-mocks on your desktop — and you have no board on your desk.
-
-The whole thing is three small files (`runt.h`, `runt.c`, and your tests) with
-no third-party dependencies. It links cleanly into a QNX image and its TAP
-output is readable on a plain serial console.
-
-```
-TAP version 13
-1..12
-ok 1 - assert_eq_passes_on_equal
-ok 2 - assert_ne_passes_on_different
-...
-ok 11 - ringbuf_clear_resets
-not ok 12 - ringbuf_known_limitation_fails_on_purpose
-  ---
-  location: 'tests/test_ringbuf.c:128'
-  message: "ringbuf_count(&rb) == RINGBUF_CAPACITY + 1 (got 8, want 9)"
-  ...
-# 11 passed, 0 skipped, 1 failed, 12 total
-```
-
-## Why
-
-QNX targets are often physically remote, and interactive debugging on a board is
-slow. `runt` lets you:
-
-- write normal C tests against your code,
-- build them with the **QNX 8.0 toolchain** (`qcc`),
-- boot them in **QEMU** with no hardware,
-- and get a machine-readable pass/fail result you can gate CI on.
-
-## Features
-
-- **Link-time test discovery.** `RUN_TEST(name) { ... }` registers a test via a
-  constructor, so `main()` just calls `runt_run()`.
-- **Rich assertions.** `RUNT_ASSERT`, `RUNT_ASSERT_EQ`, `RUNT_ASSERT_NE`,
-  `RUNT_ASSERT_STREQ`, `RUNT_ASSERT_TRUE`.
-- **Failure unwinding.** A failed assertion stops that test immediately and the
-  runner continues with the next one (via `setjmp`/`longjmp`, no C++ needed).
-- **Per-test diagnostics.** Each failure reports the source location and values.
-- **Skips.** `RUNT_SKIP_IF(cond, "reason")` marks a test as skipped.
-- **TAP output.** `TAP version 13`, one `ok`/`not ok` line per test, and a plan.
-- **Exit status.** Process exit code is `0` on pass, `1` if any test fails.
-
-## Quick start
-
-### On a host (fast smoke test, no QNX)
+## Open the local dashboard
 
 ```sh
-make host
+./runt dashboard
 ```
 
-This builds the tests with your desktop compiler and runs them natively so you
-can iterate on test logic quickly.
+Open **http://127.0.0.1:8765/**. Run the included release plan or discover individual tests, edit stages and failure branches visually, and follow a run through build, execution and reporting. A failing case has a **Rerun with this seed** button. Host mode needs a host C compiler and Make for the example suite. For QNX, start the dashboard on the Linux SDP build host; the target picker runs the real QEMU harness. See the [dashboard guide](docs/dashboard.md) for SSH forwarding, custom binaries and a reproducible failure demo.
 
-### On QNX 8.0 (the real thing)
+## Automate a release workflow
 
-Prerequisites on a Linux build host:
+The dashboard can also [run an existing host CTest suite, compare two runs and save a failure as a regression](docs/dashboard.md#compare-runs-and-keep-a-regression). For QNX-native IPC, `./runt workflow workflows/qnx-ipc.json --target qemu` checks request/reply and an intentionally withheld reply; see the [actual guest serial output](docs/qnx-ipc-serial.log).
 
-| Component | Version / source |
-|-----------|------------------|
-| QNX SDP    | **8.0** (`com.qnx.qnx800`) |
-| Target     | **x86_64** (`com.qnx.qnx800.bsp.hw.x86_64`) |
-| Toolchain  | `qcc` / `ntox86_64-gcc` 12.2.0 from QNX SDP 8.0 |
-| Emulator   | `qemu-system-x86_64` |
-| Image tool | `mkqnximage` (from `com.qnx.qnx800.quickstart.qemu`) |
+```sh
+./runt workflow workflows/release.json                 # build and run on this host
+./runt workflow workflows/release.json --target qemu   # execute on QNX 8.0
+```
 
-Make sure the QNX environment is sourced and the tools are on `PATH`:
+The included [release workflow](workflows/release.json) runs a smoke check, then unit and integration stages. Stress tests run only if both pass. Each of eight stress iterations checks 50,000 seeded push/pop operations against an independent FIFO. A failure triggers a diagnostic stage. Every run prints the path to an offline **HTML report**, with a **JSON summary**, **combined JUnit XML**, and separate stage logs alongside it.
+
+Edit the JSON to define your own stages, dependencies, test types, timeouts, repeats, and seeds. Pass `--binary PATH` to use your own runt-linked executable. See the [workflow guide](docs/workflows.md) for configuration, reporting and stress replay.
+
+## Try it on your workstation
+
+```sh
+make host                                      # build and run the example suite
+./runt_test --list                             # discover tests without executing them
+./runt_test --list-types                       # discover the categories in this binary
+./runt_test --list '--match=ringbuf_*'          # filter by shell-style name glob
+./runt_test '--match=ringbuf_*' --timeout-ms=500 --junit=results.xml
+make check                                     # host-only CLI and fault/report integration checks
+```
+
+## Run it on QNX with no board
+
+On a Linux x86_64 host, install QNX SDP **8.0**, its **x86_64 BSP**, the **QEMU quickstart** package, `qemu-system-x86_64`, GNU Make and Python 3. The harness builds with `qcc`, adds the binary to a boot image with `mkqnximage`, and boots the **QNX kernel**, not the host binary.
 
 ```sh
 . ~/qnx800/qnxsdp-env.sh
+./scripts/run_qemu.sh --junit=results.xml
 ```
 
-Build the binary for QNX:
+`results.xml` is written on the **host**, including on a failing run. The harness takes the same `--list`, `--match=GLOB`, `--timeout-ms=N` and `--junit=PATH` options as the test binary. Use `--keep` to retain the generated image. A missing guest exit record is a harness error, even if some TAP lines said `ok`.
+
+**Try the fault demo:** this invocation is supposed to return `1`. Look for the passing `isolation_next_test_runs` immediately after the three process errors.
 
 ```sh
-make CC="$QNX_HOST/usr/bin/qcc"
-file runt_test
-# runt_test: ELF 64-bit LSB pie executable, x86-64, ...
-#   interpreter /usr/lib/ldqnx-64.so.2
+RUNT_DEMO_FAIL=1 RUNT_DEMO_FAULTS=1 ./scripts/run_qemu.sh --timeout-ms=500 --junit=faults.xml
 ```
 
-Run it on a real QNX 8.0 kernel inside QEMU:
+See the [passing QNX console log](qemu/last-run.log), [actual fault-run JUnit report](docs/qnx-faults.xml), and [verification notes](docs/qnx-build-notes.md).
 
-```sh
-./scripts/run_qemu.sh
-```
-
-The script builds `runt_test` with `qcc`, packages it into a bootable QNX 8.0
-x86_64 image with `mkqnximage`, boots that image in QEMU, runs the suite, and
-prints the captured TAP. It exits `0` on a full pass and `1` on any failure.
-
-To see the failure-reporting path, force the deliberately-failing test to run:
-
-```sh
-RUNT_DEMO_FAIL=1 ./scripts/run_qemu.sh
-```
-
-## Writing tests
+## Write a test
 
 ```c
-#include <runt.h>
+#include "runt.h"
 
-RUN_TEST(adder_works)
+RUN_TEST(sample_payload)
 {
-    RUNT_ASSERT_EQ(add(2, 2), 4);
-}
-
-RUN_TEST(strings_compare)
-{
-    RUNT_ASSERT_STREQ(greeting(), "hello");
-}
-
-RUN_TEST(needs_network)
-{
-    RUNT_SKIP_IF(getenv("HAS_NET") == NULL, "no network in this image");
-    RUNT_ASSERT_TRUE(ping("10.0.0.1"));
+    const unsigned char got[] = {0x51, 0x00, 0x58};
+    const unsigned char expected[] = {'Q', 0, 'X'};
+    RUNT_ASSERT_MEMEQ(got, expected, sizeof got);
+    RUNT_ASSERT_NEAR(0.1 + 0.2, 0.3, 1e-12);
 }
 ```
 
-Add your `tests/*.c` to `TEST_SRC` in the `Makefile`; `main.c` only calls
-`runt_run()`.
+Add your source to `TEST_SRC` in the Makefile. `RUN_TEST` registers it before `main`; `runt_run_args(argc, argv)` handles the CLI, and the existing `runt_run()` API runs all tests with defaults. To embed runt in another project, link `src/{runt,assertions,isolate,report}.c` and `-lm`, and add `include/` to the header search path. To switch a direct Make build between host and target compilers, run `make clean` first.
 
-## How the assertion unwinding works
+`RUN_TEST(name)` defaults to type `unit`. Use `RUN_TEST_TYPE(name, integration)` (or `smoke`, `stress`, `system`, or your own category) to select it with `--type=integration`. Types describe the workload; they do not change its assertions or isolation.
 
-Each test runs between `setjmp`/`longjmp`. On a failed assertion `runt_fail()`
-records the first failure (location + message) and longjmps back to the runner,
-which prints the TAP `not ok` block and moves to the next test. A skip uses a
-distinct `longjmp` value so it is reported as `ok ... # SKIP` instead of a
-failure. This keeps the framework to plain C with no exceptions and no global
-error-handling boilerplate in your tests.
+| Assertion family | `RUNT_ASSERT` suffixes | Behavior |
+|---|---|---|
+| Conditions and pointers | (none), `_TRUE`, `_FALSE`, `_NULL`, `_NOT_NULL` | Stop at the first false expectation |
+| Numbers | `_EQ`, `_NE`, `_LT`, `_LE`, `_GT`, `_GE`, `_NEAR` | `EQ`/`NE` compare signed integer values; `NEAR(a,b,tol)` takes an absolute, finite, nonnegative tolerance |
+| Text | `_STREQ`, `_CONTAINS` | Compare C strings or find a substring |
+| Buffers | `_MEMEQ(a,b,n)`, `_ARRAY_EQ(a,b,n)` | Compare `n` bytes or `n` scalar elements; report the first differing index |
 
-## Repository layout
+`RUNT_SKIP_IF(condition, "reason")` marks a skip in both TAP and JUnit. Assertions and skips report to the parent and stop that test process. Cases run **sequentially** in separate children of the single-threaded runner; they cannot share ordinary global mutations. The parent supervises the immediate test child. Tests that launch background services must arrange their own cleanup.
 
-```
-include/runt.h      Public framework API and assertion macros
-include/ringbuf.h   Example code under test
-src/runt.c          Runner implementation (discovery, TAP, unwinding)
-src/ringbuf.c       Example code under test
-src/main.c          Entry point: return runt_run();
-tests/              The test suites (runt self-tests + ringbuf tests)
-scripts/run_qemu.sh Build for QNX 8.0, boot in QEMU, report TAP
-qemu/last-run.log   Captured serial output from the most recent run
-```
+### Per-test fixtures
 
-## License
+Use `RUN_TEST_FIXTURE(name, category, setup, teardown)` with functions of type `void hook(runt_ctx *ctx)`; either hook may be `NULL`. Setup, body and teardown run in the same isolated child with the same seed on each iteration. A failed or skipped setup bypasses the body. Teardown runs once on normal return, assertion or skip, even after partial setup, so initialize resource handles before acquiring them. A teardown assertion fails the case but does not overwrite an earlier assertion. A killed, crashed or prematurely exited child cannot run a teardown hook. The [QNX IPC tests](tests/test_qnx_ipc.c) share a fixture that acquires and releases a private channel and connection.
 
-MIT. See `LICENSE`.
+## CI contract
 
----
+- **Selection:** glob matches apply to the whole test name. Quote globs to keep your shell from expanding them. No matches return `2`, so a typo cannot turn a build green.
+- **Deadline:** `--timeout-ms=N` sets the budget **per test** (default `5000`, range `1..3600000`). The parent uses a monotonic clock, kills and reaps an overdue test, then continues. Timings include process startup and supervision; they are not real-time latency benchmarks. Separately, `RUNT_BOOT_TIMEOUT_S` controls the whole QEMU session (default `120`).
+- **Reports:** TAP goes to stdout. `--junit=PATH` adds a testcase and elapsed time per selected test: assertions are `<failure>`, signals/timeouts/premature exits are `<error>`, and skips are `<skipped>`. `--list` does not run tests or create a report.
+- **Exit status:** `0` = all selected tests passed or skipped; `1` = test failure or process fault; `2` = invalid options, empty selection, or runner/reporting error.
 
-Built for the **QNX Global Hackathon** — Developer Tooling & Host Tools.
+MIT licensed. Built for the QNX Global Hackathon, Developer Tooling & Host Tools.

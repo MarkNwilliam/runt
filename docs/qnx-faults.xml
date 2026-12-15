@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="runt" tests="18" failures="1" errors="3" skipped="0" time="0.570">
+  <testcase classname="tests/test_runt.c" name="assert_eq_passes_on_equal" time="0.005"/>
+  <testcase classname="tests/test_runt.c" name="assert_ne_passes_on_different" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_true_passes" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_streq_passes" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_bounds_and_pointers" time="0.004"/>
+  <testcase classname="tests/test_runt.c" name="assert_buffers_and_tolerance" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_starts_empty" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_push_then_pop" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_fifo_order" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_wraps_around" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_rejects_when_full" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_pop_empty_fails" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_clear_resets" time="0.004"/>
+  <testcase classname="tests/test_ringbuf.c" name="ringbuf_known_limitation_fails_on_purpose" time="0.004"><failure type="assertion" message="tests/test_ringbuf.c:130: ringbuf_count(&amp;rb) == RINGBUF_CAPACITY + 1 (got 8, want 9)"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_signal" time="0.004"><error type="crash" message="terminated by signal 15"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_hang" time="0.500"><error type="timeout" message="exceeded 500 ms deadline"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_early_exit" time="0.005"><error type="early-exit" message="exited without a result (status 0)"/></testcase>
+  <testcase classname="tests/test_isolation.c" name="isolation_next_test_runs" time="0.004"/>
+</testsuite>

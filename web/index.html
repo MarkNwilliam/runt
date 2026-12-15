@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>runt · Test dashboard</title><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<body><header><div class="bar"><a class="brand" href="#run">runt<span> / </span></a><span>Test dashboard</span><small class="local">LOCAL SESSION</small></div>
+<nav aria-label="Workspace"><a href="#run">Run tests</a><a href="#editor">Workflow editor</a><a href="#results">Results</a></nav></header>
+<main><p id="notice" role="status" hidden></p>
+<section id="run" hidden><p class="eyebrow">01 / EXECUTION</p><h1>Run tests</h1><p>Choose what runs and where it executes.</p>
+<div class="grid"><article><h2>Run configuration</h2>
+<label>Target<select id="target"><option value="host">Host (native)</option><option value="qemu">QNX 8.0 / QEMU</option></select></label><p class="hint" id="target-hint"></p>
+<label>Run mode<select id="mode"><option value="workflow">Saved workflow</option><option value="tests">Individual tests</option></select></label>
+<div id="workflow-picker"><label>Workflow<select id="workflow"></select></label></div>
+<div id="test-picker" hidden><label>Test runner<select id="runner"><option value="runt">runt (native)</option><option value="ctest">CTest (host CMake project)</option></select></label><button id="discover">Discover tests</button><p class="hint" id="discovery-hint">Read registrations from the selected target.</p><div id="tests"></div></div>
+<label>Stress iterations <input id="stress-repeat" type="number" min="1" max="10000" placeholder="Use plan default"></label><p class="hint">Overrides repeats for stages of type stress for this run only.</p>
+<button id="launch" class="primary">Run</button></article>
+<aside><h2>Execution plan</h2><div id="preview"></div></aside></div></section>
+<section id="editor" hidden><p class="eyebrow">02 / AUTHORING</p><h1>Workflow editor</h1><p>Stages execute in file order. Changes are written to the same JSON used by the CLI.</p>
+<div class="row"><label>Saved workflow<select id="edit-picker"></select></label><button id="open">Open</button><button id="new">New workflow</button></div>
+<article><div class="row"><label>Workflow name<input id="plan-name" maxlength="200"></label><label>Filename (without .json)<input id="slug" maxlength="64"></label></div></article>
+<div id="stage-editor"></div><div class="row"><button id="append">+ Add stage</button><button class="primary" id="save">Save workflow</button></div></section>
+<section id="results" hidden><p class="eyebrow">03 / OBSERVABILITY</p><h1>Results</h1><label>Recorded runs<select id="history"></select></label><div id="result"></div></section>
+<noscript>Enable JavaScript to run tests in the dashboard, or use the runt workflow CLI.</noscript></main></body></html>

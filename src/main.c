@@ -7,7 +7,7 @@
 
 #include <runt.h>
 
-int main(void)
+int main(int argc, char **argv)
 {
-    return runt_run();
+    return runt_run_args(argc, argv);
 }

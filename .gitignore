@@ -1,4 +1,8 @@
 *.o
 runt_test
+runt_check_cases
 qemu/build/
 qemu/qemu-serial.log
+/build/
+/runt-reports/
+__pycache__/

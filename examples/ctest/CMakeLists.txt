@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(buffer_contract C)
+enable_testing()
+add_executable(check_buffer check_buffer.c ../../src/ringbuf.c)
+target_include_directories(check_buffer PRIVATE ../../include)
+set(EXPECTED_CAPACITY 8 CACHE STRING "Capacity required by the application")
+add_test(NAME "buffer.capacity[fixed]" COMMAND check_buffer ${EXPECTED_CAPACITY})
+add_test(NAME buffer.empty COMMAND check_buffer empty)

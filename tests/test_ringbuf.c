@@ -112,10 +112,12 @@ RUN_TEST(ringbuf_clear_resets)
  */
 
 #include <stdlib.h>
+#include <string.h>
 
 RUN_TEST(ringbuf_known_limitation_fails_on_purpose)
 {
-    RUNT_SKIP_IF(getenv("RUNT_DEMO_FAIL") == NULL,
+    const char *demo = getenv("RUNT_DEMO_FAIL");
+    RUNT_SKIP_IF(!demo || strcmp(demo, "1"),
                  "set RUNT_DEMO_FAIL=1 to demonstrate a failing test");
 
     ringbuf rb;

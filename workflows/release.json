@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "QNX buffer release checks",
+  "stages": [
+    {"id": "smoke", "type": "smoke"},
+    {"id": "unit", "type": "unit", "needs": ["smoke"]},
+    {"id": "pipes", "type": "integration", "needs": ["smoke"]},
+    {"id": "stress", "type": "stress", "needs": ["unit", "pipes"], "repeat": 8, "seed": 42},
+    {"id": "diagnostics", "type": "system", "needs": ["smoke", "unit", "pipes", "stress"], "when": "failure"}
+  ]
+}
